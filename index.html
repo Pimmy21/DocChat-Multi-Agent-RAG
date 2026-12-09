@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocChat — Multi-Agent RAG Interactive Demo</title>
+    <script src="https://tailwindcss.com"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .agent-step { transition: all 0.3s ease; }
+        .pulse-border { animation: pulseBorder 1.5s infinite; }
+        @keyframes pulseBorder {
+            0%, 100% { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+            50% { border-color: #a5b4fc; box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.05); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🐥</span>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900">DocChat: Multi-Agent RAG System</h1>
+                    <p class="text-xs text-slate-500">Powered by LangGraph, Docling & Hybrid Retrieval (BM25 + Vector Search)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">Interactive Static Demo</span>
+                <a href="https://github.com" target="_blank" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition">View Source Code</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Pipeline Visualizer -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Multi-Agent Execution Pipeline</h2>
+                <span id="pipeline-status" class="text-xs font-medium text-slate-500">Ready — Select an example or ask a question</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div id="step-1" class="agent-step p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="text-xs font-bold text-indigo-600 mb-1">1. Hybrid Retriever</div>
+                    <div class="text-xs text-slate-600">BM25 Keyword + Vector Embeddings</div>
+                </div>
+                <div id="step-2" class="agent-step p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="text-xs font-bold text-blue-600 mb-1">2. Research Agent</div>
+                    <div class="text-xs text-slate-600">Synthesizes grounded draft answer</div>
+                </div>
+                <div id="step-3" class="agent-step p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="text-xs font-bold text-amber-600 mb-1">3. Verification Agent</div>
+                    <div class="text-xs text-slate-600">Fact-checks claims against tables & text</div>
+                </div>
+                <div id="step-4" class="agent-step p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="text-xs font-bold text-emerald-600 mb-1">4. Self-Correction Gate</div>
+                    <div class="text-xs text-slate-600">Approves or triggers re-research</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Panel: Controls -->
+            <div class="lg:col-span-5 space-y-5">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-slate-900 mb-1">📂 1. Select Sample Document & Query</h3>
+                    <p class="text-xs text-slate-500 mb-4">Pre-parsed complex PDFs from the IBM DocChat benchmark.</p>
+                    
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Benchmark Document Preset</label>
+                    <select id="preset-select" onchange="loadPreset()" class="w-full p-2.5 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none mb-4">
+                        <option value="google_pue">Google 2024 Environmental Report (86 Pages) — Singapore PUE</option>
+                        <option value="google_cfe">Google 2024 Environmental Report (86 Pages) — Asia Pacific CFE</option>
+                        <option value="deepseek">DeepSeek-R1 Technical Report — MATH-500 & AIME Eval</option>
+                        <option value="out_of_scope">Out-of-Scope Query Test — Hallucination Guardrail</option>
+                    </select>
+
+                    <div id="doc-badge" class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl mb-4 flex items-center gap-3">
+                        <span class="text-xl">📄</span>
+                        <div>
+                            <div id="doc-name" class="text-xs font-bold text-indigo-900">Google_2024_Environmental_Report.pdf</div>
+                            <div id="doc-meta" class="text-[11px] text-indigo-600">Parsed via Docling • 86 pages • Tables & Footnotes Indexed</div>
+                        </div>
+                    </div>
+
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">❓ Question</label>
+                    <textarea id="question-input" rows="3" class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none mb-4">What was the Power Usage Effectiveness (PUE) of Google's Singapore 2nd facility in 2023?</textarea>
+
+                    <button onclick="runMultiAgent()" id="submit-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                        <span>🚀 Run Multi-Agent Pipeline</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Outputs -->
+            <div class="lg:col-span-7 space-y-5">
+                <!-- Grounded Answer -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-900">🐥 Verified Answer</h3>
+                        <span id="confidence-badge" class="hidden px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-full">100% Grounded</span>
+                    </div>
+                    <div id="answer-box" class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-700 min-h-[120px] leading-relaxed whitespace-pre-line">Click "Run Multi-Agent Pipeline" to see how DocChat retrieves, synthesizes, and verifies facts from structured tables.</div>
+                </div>
+
+                <!-- Verification Report -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-slate-900 mb-3">✅ Verification Agent Audit Report</h3>
+                    <div id="verification-box" class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs font-mono text-slate-600 min-h-[140px] leading-relaxed whitespace-pre-line">Awaiting execution...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const PRESETS = {
+            google_pue: {
+                docName: "Google_2024_Environmental_Report.pdf",
+                docMeta: "Parsed via Docling • 86 pages • Tables & Footnotes Indexed",
+                question: "What was the Power Usage Effectiveness (PUE) of Google's Singapore 2nd facility in 2023?",
+                answer: "Based on the Data Center Performance table (Appendix, Page 79) of the Google 2024 Environmental Report, the trailing 12-month Power Usage Effectiveness (PUE) for Google's Singapore 2nd facility in 2023 was 1.13.",
+                badge: "100% Grounded",
+                badgeColor: "bg-emerald-100 text-emerald-800",
+                report: `[HYBRID RETRIEVAL] Matched 4 chunks (BM25 score: 0.91, Vector cosine: 0.88)\n[SOURCE CITATION] Table: "2023 Fleet-wide Data Center PUE" | Row: Singapore (2nd facility) -> Value: 1.13\n[FACT CHECK] Claim 1: Facility = Singapore 2nd facility -> VERIFIED\n[FACT CHECK] Claim 2: PUE value = 1.13 -> VERIFIED\n[HALLUCINATION CHECK] 0 unsupported claims detected.\n[DECISION] PASSED — No self-correction loop required.`
+            },
+            google_cfe: {
+                docName: "Google_2024_Environmental_Report.pdf",
+                docMeta: "Parsed via Docling • 86 pages • Regional Grid Energy Data",
+                question: "What percentage of Carbon-Free Energy (CFE) did Google achieve in the Asia Pacific region in 2023?",
+                answer: "According to the Regional Carbon-Free Energy breakdown in the Google 2024 Environmental Report (Page 34), Google achieved 12% Carbon-Free Energy (CFE) across its Asia Pacific data center operations in 2023.",
+                badge: "100% Grounded",
+                badgeColor: "bg-emerald-100 text-emerald-800",
