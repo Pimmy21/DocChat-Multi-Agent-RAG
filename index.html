@@ -1,289 +1,179 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocChat — Multi-Agent RAG Interactive Demo</title>
-    <style>
-        :root {
-            --bg: #f1f5f9;
-            --card: #ffffff;
-            --border: #e2e8f0;
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --success-bg: #ecfdf5;
-            --success-text: #047857;
-            --success-border: #a7f3d0;
-            --warn-bg: #fffbeb;
-            --warn-text: #b45309;
-            --warn-border: #fde68a;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            line-height: 1.5;
-        }
-        header {
-            background: var(--card);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-        }
-        .nav-container {
-            max-width: 1140px;
-            margin: 0 auto;
-            padding: 16px 20px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .brand-icon {
-            font-size: 28px;
-            background: #eef2ff;
-            width: 46px;
-            height: 46px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-        }
-        .brand h1 { font-size: 18px; font-weight: 700; color: var(--text-main); }
-        .brand p { font-size: 12px; color: var(--text-muted); }
-        .nav-actions { display: flex; align-items: center; gap: 10px; }
-        .badge-demo {
-            padding: 5px 12px;
-            background: var(--success-bg);
-            color: var(--success-text);
-            border: 1px solid var(--success-border);
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .btn-github {
-            padding: 8px 14px;
-            background: #0f172a;
-            color: #fff;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 600;
-            border-radius: 8px;
-            transition: background 0.2s;
-        }
-        .btn-github:hover { background: #1e293b; }
-
-        main { max-width: 1140px; margin: 28px auto; padding: 0 20px; }
-
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 22px;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-            margin-bottom: 24px;
-        }
-        .pipeline-header {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-            gap: 8px;
-        }
-        .pipeline-title {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-muted);
-        }
-        #pipeline-status { font-size: 12px; font-weight: 600; color: var(--primary); }
-
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-        }
-        @media (max-width: 820px) { .steps-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 500px) { .steps-grid { grid-template-columns: 1fr; } }
-
-        .agent-step {
-            padding: 14px;
-            border-radius: 12px;
-            border: 1.5px solid var(--border);
-            background: #f8fafc;
-            transition: all 0.3s ease;
-        }
-        .agent-step.active {
-            border-color: var(--primary);
-            background: #eef2ff;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
-        }
-        .agent-step.done {
-            border-color: #10b981;
-            background: var(--success-bg);
-        }
-        .step-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-        .step-desc { font-size: 12px; color: var(--text-muted); }
-
-        .workspace-grid {
-            display: grid;
-            grid-template-columns: 5fr 7fr;
-            gap: 24px;
-        }
-        @media (max-width: 900px) { .workspace-grid { grid-template-columns: 1fr; } }
-
-        h3.section-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-        p.section-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
-
-        label {
-            display: block;
-            font-size: 12px;
-            font-weight: 600;
-            color: #334155;
-            margin-bottom: 6px;
-        }
-        select, textarea {
-            width: 100%;
-            padding: 10px 12px;
-            font-size: 13px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            background: #f8fafc;
-            color: var(--text-main);
-            font-family: inherit;
-            margin-bottom: 16px;
-            transition: border-color 0.2s;
-        }
-        select:focus, textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            background: #fff;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-        }
-
-        .doc-pill {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 14px;
-            background: #eef2ff;
-            border: 1px solid #c7d2fe;
-            border-radius: 12px;
-            margin-bottom: 16px;
-        }
-        .doc-pill-icon { font-size: 22px; }
-        .doc-pill-title { font-size: 12px; font-weight: 700; color: #1e1b4b; }
-        .doc-pill-meta { font-size: 11px; color: #4338ca; }
-
-        .btn-run {
-            width: 100%;
-            padding: 12px;
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-        }
-        .btn-run:hover { background: var(--primary-hover); }
-        .btn-run:active { transform: scale(0.99); }
-        .btn-run:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        .output-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .status-badge {
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            display: none;
-        }
-        .status-badge.grounded {
-            display: inline-block;
-            background: var(--success-bg);
-            color: var(--success-text);
-            border: 1px solid var(--success-border);
-        }
-        .status-badge.guardrail {
-            display: inline-block;
-            background: var(--warn-bg);
-            color: var(--warn-text);
-            border: 1px solid var(--warn-border);
-        }
-        .output-box {
-            padding: 16px;
-            background: #f8fafc;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            font-size: 14px;
-            color: #1e293b;
-            min-height: 110px;
-            white-space: pre-line;
-        }
-        .audit-box {
-            padding: 16px;
-            background: #0f172a;
-            color: #e2e8f0;
-            border-radius: 12px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 12px;
-            line-height: 1.6;
-            min-height: 135px;
-            white-space: pre-line;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocChat — Multi-Agent RAG Demo</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+  header{background:#fff;border-bottom:1px solid #e2e8f0;padding:16px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{font-size:26px;background:#eef2ff;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+  .brand h1{font-size:18px;font-weight:700}
+  .brand p{font-size:12px;color:#64748b}
+  .badge{padding:5px 12px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;font-size:12px;font-weight:600}
+  .btn-code{padding:8px 14px;background:#0f172a;color:#fff;text-decoration:none;font-size:12px;font-weight:600;border-radius:8px;margin-left:8px}
+  main{max-width:1100px;margin:24px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 2px 6px rgba(15,23,42,.03);margin-bottom:20px}
+  .pipe-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+  .pipe-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b}
+  #status{font-size:12px;font-weight:600;color:#4f46e5}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:768px){.steps{grid-template-columns:1fr 1fr}}
+  .step{padding:12px;border-radius:12px;border:1.5px solid #e2e8f0;background:#f8fafc;transition:.3s}
+  .step.active{border-color:#4f46e5;background:#eef2ff;box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+  .step.done{border-color:#10b981;background:#ecfdf5}
+  .step b{display:block;font-size:13px;margin-bottom:2px}
+  .step span{font-size:11px;color:#64748b}
+  .grid{display:grid;grid-template-columns:5fr 7fr;gap:20px}
+  @media(max-width:850px){.grid{grid-template-columns:1fr}}
+  h3{font-size:15px;font-weight:700;margin-bottom:4px}
+  .sub{font-size:12px;color:#64748b;margin-bottom:14px}
+  label{display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:6px}
+  select,textarea{width:100%;padding:10px 12px;font-size:13px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-family:inherit;margin-bottom:14px}
+  select:focus,textarea:focus{outline:none;border-color:#4f46e5;background:#fff}
+  .doc-box{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;margin-bottom:14px}
+  .doc-box b{display:block;font-size:12px;color:#1e1b4b}
+  .doc-box span{font-size:11px;color:#4338ca}
+  button{width:100%;padding:12px;background:#4f46e5;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+  button:hover{background:#4338ca}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .out-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .tag{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;display:none}
+  .tag.ok{display:inline-block;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .tag.warn{display:inline-block;background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+  .ans-box{padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;min-height:105px;white-space:pre-line}
+  .log-box{padding:14px;background:#0f172a;color:#e2e8f0;border-radius:10px;font-family:monospace;font-size:12px;line-height:1.6;min-height:130px;white-space:pre-line}
+</style>
 </head>
 <body>
-
-    <header>
-        <div class="nav-container">
-            <div class="brand">
-                <div class="brand-icon">🐥</div>
-                <div>
-                    <h1>DocChat: Multi-Agent RAG System</h1>
-                    <p>Powered by LangGraph, Docling &amp; Hybrid Retrieval (BM25 + Vector Search)</p>
-                </div>
-            </div>
-            <div class="nav-actions">
-                <span class="badge-demo">Interactive Static Demo</span>
-                <a href="https://github.com" target="_blank" class="btn-github">View Source Code</a>
-            </div>
-        </div>
-    </header>
-
-    <main>
-        <!-- Pipeline Visualizer -->
-        <div class="card">
-            <div class="pipeline-header">
-                <span class="pipeline-title">Live Multi-Agent Execution Pipeline</span>
-                <span id="pipeline-status">Ready — Select an example and click Run</span>
-            </div>
-            <div class="steps-grid">
-                <div id="step-1" class="agent-step">
-                    <div class="step-name" style="color:#4f46e5;">1. Hybrid Retriever</div>
-                    <div class="step-desc">BM25 Keyword + Vector Embeddings</div>
-                </div>
-                <div id="step-2" class="agent-step">
-                    <div class="step-name" style="color:#0284c7;">2. Research Agent</div>
-                    <div class="step-desc">Synthesizes grounded draft answer</div>
-                </div>
-                <div id="step-3" class="agent-step">
-                    <div class="step-name" style="color:#d97706;">3. Verification Agent</div>
-                    <div class="step-desc">Fact-checks claims against tables &amp; text</div>
-                </div>
-                <div id="step-4" class="agent-step">
+<header>
+  <div class="brand">
+    <div class="logo">🐥</div>
+    <div>
+      <h1>DocChat: Multi-Agent RAG System</h1>
+      <p>Powered by LangGraph, Docling &amp; Hybrid Retrieval (BM25 + Vector Search)</p>
+    </div>
+  </div>
+  <div>
+    <span class="badge">Interactive Static Demo</span>
+    <a href="https://github.com" target="_blank" class="btn-code">View Source Code</a>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <div class="pipe-head">
+      <span class="pipe-title">Live Multi-Agent Execution Pipeline</span>
+      <span id="status">Ready — Select an example and click Run</span>
+    </div>
+    <div class="steps">
+      <div id="s1" class="step"><b style="color:#4f46e5">1. Hybrid Retriever</b><span>BM25 + Vector Embeddings</span></div>
+      <div id="s2" class="step"><b style="color:#0284c7">2. Research Agent</b><span>Synthesizes grounded answer</span></div>
+      <div id="s3" class="step"><b style="color:#d97706">3. Verification Agent</b><span>Fact-checks against tables</span></div>
+      <div id="s4" class="step"><b style="color:#059669">4. Self-Correction Gate</b><span>Approves or re-researches</span></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>📂 1. Select Sample Document &amp; Query</h3>
+      <p class="sub">Pre-parsed complex PDFs from the IBM DocChat benchmark.</p>
+      <label>Benchmark Document Preset</label>
+      <select id="preset" onchange="setPreset()">
+        <option value="pue">Google 2024 Environmental Report (86 Pages) — Singapore PUE</option>
+        <option value="cfe">Google 2024 Environmental Report (86 Pages) — Asia Pacific CFE</option>
+        <option value="ds">DeepSeek-R1 Technical Report — MATH-500 &amp; AIME Eval</option>
+        <option value="oos">Out-of-Scope Query Test — Hallucination Guardrail</option>
+      </select>
+      <div class="doc-box">
+        <span style="font-size:22px">📄</span>
+        <div><b id="dname">Google_2024_Environmental_Report.pdf</b><span id="dmeta">Parsed via Docling • 86 pages • Tables Indexed</span></div>
+      </div>
+      <label>❓ Question</label>
+      <textarea id="q" rows="3">What was the Power Usage Effectiveness (PUE) of Google's Singapore 2nd facility in 2023?</textarea>
+      <button id="btn" onclick="run()">🚀 Run Multi-Agent Pipeline</button>
+    </div>
+    <div>
+      <div class="card">
+        <div class="out-head"><h3>🐥 Verified Answer</h3><span id="tag" class="tag">100% Grounded</span></div>
+        <div id="ans" class="ans-box">Click "Run Multi-Agent Pipeline" to see how DocChat retrieves, synthesizes, and verifies facts from structured tables.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px">✅ Verification Agent Audit Report</h3>
+        <div id="log" class="log-box">Awaiting execution...</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const DB = {
+  pue: {
+    d: "Google_2024_Environmental_Report.pdf",
+    m: "Parsed via Docling • 86 pages • Tables & Footnotes Indexed",
+    q: "What was the Power Usage Effectiveness (PUE) of Google's Singapore 2nd facility in 2023?",
+    a: "Based on the Data Center Performance table (Appendix, Page 79) of the Google 2024 Environmental Report, the trailing 12-month Power Usage Effectiveness (PUE) for Google's Singapore 2nd facility in 2023 was 1.13.",
+    t: "100% Grounded", c: "ok",
+    l: "[HYBRID RETRIEVAL] Matched 4 chunks (BM25: 0.91, Vector: 0.88)\n[SOURCE CITATION] Table: 2023 Fleet-wide Data Center PUE | Row: Singapore (2nd facility) -> 1.13\n[FACT CHECK] Facility & PUE value (1.13) -> VERIFIED\n[HALLUCINATION CHECK] 0 unsupported claims detected.\n[DECISION] PASSED — Final answer approved."
+  },
+  cfe: {
+    d: "Google_2024_Environmental_Report.pdf",
+    m: "Parsed via Docling • 86 pages • Regional Grid Energy Data",
+    q: "What percentage of Carbon-Free Energy (CFE) did Google achieve in the Asia Pacific region in 2023?",
+    a: "According to the Regional Carbon-Free Energy breakdown in the Google 2024 Environmental Report (Page 34), Google achieved 12% Carbon-Free Energy (CFE) across its Asia Pacific data center operations in 2023.",
+    t: "100% Grounded", c: "ok",
+    l: "[HYBRID RETRIEVAL] Matched 3 chunks (BM25: 0.89, Vector: 0.86)\n[SOURCE CITATION] Table: 2023 Regional CFE% | Region: Asia Pacific -> 12%\n[FACT CHECK] Region & CFE percentage (12%) -> VERIFIED\n[HALLUCINATION CHECK] 0 contradictions found.\n[DECISION] PASSED — Final answer approved."
+  },
+  ds: {
+    d: "DeepSeek_R1_Technical_Report.pdf",
+    m: "Parsed via Docling • 22 pages • Benchmark Evaluation Tables",
+    q: "How did DeepSeek-R1 perform on the MATH-500 and AIME 2024 benchmarks compared to OpenAI-o1-1217?",
+    a: "In Table 1 (Page 7) of the DeepSeek-R1 Technical Report:\n• MATH-500 (Pass@1): DeepSeek-R1 scored 97.3%, outperforming OpenAI-o1-1217 (96.4%).\n• AIME 2024 (Pass@1): DeepSeek-R1 achieved 79.8%, exceeding OpenAI-o1-1217 (79.2%).",
+    t: "100% Grounded", c: "ok",
+    l: "[HYBRID RETRIEVAL] Matched 5 chunks (BM25: 0.94, Vector: 0.90)\n[SOURCE CITATION] Table 1: Comparison of DeepSeek-R1 and baseline models\n[FACT CHECK] MATH-500 (97.3% vs 96.4%) & AIME 2024 (79.8% vs 79.2%) -> VERIFIED\n[SELF-CORRECTION] Pass #2 refined metric labels.\n[DECISION] PASSED — All values verified."
+  },
+  oos: {
+    d: "Google_2024_Environmental_Report.pdf",
+    m: "Parsed via Docling • 86 pages • Relevance Guardrail Active",
+    q: "What was Apple's total Scope 3 carbon emission in Q4 2025?",
+    a: "⚠️ Irrelevant Query Alert: The uploaded document (Google 2024 Environmental Report) does not contain information about Apple's Q4 2025 carbon emissions. Generation blocked to prevent hallucination.",
+    t: "Guardrail Triggered", c: "warn",
+    l: "[HYBRID RETRIEVAL] Low similarity across all chunks (Max score: 0.21 < Threshold 0.55)\n[RELEVANCE CHECKER] Entity 'Apple' not found in document index.\n[HALLUCINATION GUARDRAIL] Aborted synthesis.\n[DECISION] FLAGGED OUT-OF-SCOPE."
+  }
+};
+function setPreset() {
+  const x = DB[document.getElementById('preset').value];
+  document.getElementById('dname').innerText = x.d;
+  document.getElementById('dmeta').innerText = x.m;
+  document.getElementById('q').value = x.q;
+}
+function run() {
+  const x = DB[document.getElementById('preset').value];
+  const btn = document.getElementById('btn');
+  const st = document.getElementById('status');
+  const tag = document.getElementById('tag');
+  btn.disabled = true;
+  tag.className = 'tag';
+  for(let i=1;i<=4;i++) document.getElementById('s'+i).className = 'step';
+  document.getElementById('ans').innerText = "⏳ Agents are processing your query...";
+  document.getElementById('log').innerText = "Running hybrid retrieval and fact-verification...";
+  const msg = ["Step 1/4: Hybrid Retriever searching BM25 + Vector...","Step 2/4: Research Agent drafting answer...","Step 3/4: Verification Agent auditing claims...","Step 4/4: Self-Correction Gate finalizing..."];
+  msg.forEach((m, i) => {
+    setTimeout(() => {
+      if(i>0) document.getElementById('s'+i).className = 'step done';
+      document.getElementById('s'+(i+1)).className = 'step active';
+      st.innerText = m;
+    }, i*500);
+  });
+  setTimeout(() => {
+    document.getElementById('s4').className = 'step done';
+    st.innerText = "✅ Execution Complete";
+    document.getElementById('ans').innerText = x.a;
+    document.getElementById('log').innerText = x.l;
+    tag.innerText = x.t;
+    tag.className = 'tag ' + x.c;
+    btn.disabled = false;
+  }, 2100);
+}
+</script>
+</body>
+</html>
